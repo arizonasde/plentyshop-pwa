@@ -1,21 +1,12 @@
 <template>
   <div ref="cardRef" class="group/card flex flex-col" data-testid="product-card" @mouseleave="previewColor()">
-    <div class="relative overflow-hidden rounded-lg bg-[#F3F3F3]">
+    <div class="relative overflow-hidden rounded-xl bg-[#F3F3F3]">
       <UiBadges
         :use-tags="useTagsOnCategoryPage"
         :class="['absolute', isFromWishlist ? 'mx-2' : 'm-2']"
         :product="product"
         :use-availability="isFromWishlist"
       />
-      <!-- Arizona: today's deals get a small red label on top; the percentage badge stays at the bottom -->
-      <span
-        v-if="isDailyDeal"
-        class="pointer-events-none absolute top-2 left-2 z-raised rounded bg-[#C8102E] px-2 py-0.5 typography-text-xs font-semibold text-white"
-        data-testid="product-card-daily-deal"
-      >
-        Tagesangebot
-      </span>
-
       <div ref="imageContainerRef" class="relative">
         <UiLink
           :tag="NuxtLink"
@@ -25,11 +16,7 @@
           data-testid="product-card-link"
         >
           <div class="relative w-full aspect-[3/4] bg-[#F3F3F3] isolate">
-            <div
-              v-if="!mainImageLoaded"
-              class="absolute inset-0 bg-[#F3F3F3] animate-pulse"
-              aria-hidden="true"
-            />
+            <div v-if="!mainImageLoaded" class="absolute inset-0 bg-[#F3F3F3] animate-pulse" aria-hidden="true" />
 
             <NuxtImg
               v-if="canLoadMainImage"
@@ -85,17 +72,26 @@
         </UiLink>
       </div>
 
-      <span
-        v-if="discountPercent"
-        class="absolute bottom-2 left-2 rounded bg-[#C8102E] px-2 py-0.5 typography-text-xs font-semibold text-white"
-        data-testid="product-card-discount"
+      <!-- Arizona: label row at the bottom of the image (Tagesangebot, Bestseller, Deal, Neu) -->
+      <ul
+        v-if="cardLabels.length"
+        class="pointer-events-none absolute bottom-3 left-3 right-3 flex flex-wrap gap-1.5"
+        data-testid="product-card-labels"
       >
-        −{{ discountPercent }} %
-      </span>
+        <li
+          v-for="label in cardLabels"
+          :key="label.key"
+          class="rounded-md px-2.5 py-1.5 typography-text-sm font-bold leading-none"
+          :class="label.red ? 'bg-[#C8102E] text-white' : 'bg-white text-neutral-900'"
+          :data-testid="`product-card-label-${label.key}`"
+        >
+          {{ label.text }}
+        </li>
+      </ul>
 
       <template v-if="configuration?.showWishlistButton">
         <slot name="wishlistButton">
-          <WishlistButton square class="absolute top-0 right-0 mr-2 mt-2 bg-white/90 !rounded-full" :product="product" />
+          <WishlistButton square class="absolute top-0 right-0 mr-3 mt-3 bg-white !rounded-full" :product="product" />
         </slot>
       </template>
 
@@ -207,7 +203,7 @@
           <UiLink
             :tag="NuxtLink"
             :to="productPath"
-            class="no-underline !text-neutral-600 line-clamp-1"
+            class="no-underline !text-neutral-900 typography-text-base line-clamp-2"
             variant="secondary"
             data-testid="productcard-name"
           >
@@ -219,7 +215,7 @@
           <NuxtLink
             v-if="manufacturer?.externalName"
             :to="localePath(arizonaBrandPath(manufacturer.externalName))"
-            class="block typography-text-sm font-semibold text-neutral-900 truncate hover:underline underline-offset-4"
+            class="block typography-text-base font-bold text-neutral-900 truncate no-underline hover:underline underline-offset-4"
             data-testid="productcard-manufacturer"
           >
             {{ formatBrandName(manufacturer.externalName) }}
@@ -240,28 +236,32 @@
           </div>
         </template>
         <template v-if="key === 'price' && configuration?.fields?.price">
-          <LowestPrice :product="product" />
-          <div v-if="showBasePrice" class="mb-2">
-            <BasePriceInLine :base-price="basePrice" :unit-content="unitContent" :unit-name="unitName" />
-          </div>
-          <div class="flex flex-wrap items-baseline gap-x-2 mt-1">
+          <!-- Arizona: price first (red and bold when reduced), below it the comparison price with the discount -->
+          <div class="mt-2" :class="discountPercent ? 'pb-0.5' : 'pb-2'">
             <span
-              class="block pb-2 font-semibold typography-text-sm"
-              :class="discountPercent ? 'text-[#C8102E]' : 'text-neutral-900'"
+              class="block typography-text-lg"
+              :class="discountPercent ? 'font-bold text-[#C8102E]' : 'font-normal text-neutral-900'"
               data-testid="product-card-vertical-price"
             >
               <span v-if="showFromText" class="mr-1">{{ t('account.ordersAndReturns.orderDetails.priceFrom') }}</span>
               <span>{{ format(price) }}</span>
               <span>{{ t('common.labels.asterisk') }}</span>
             </span>
-            <span
-              v-if="crossedPrice && differentPrices(price, crossedPrice) && crossedPrice > price"
-              class="typography-text-sm text-neutral-500 line-through pb-2"
-            >
-              {{ format(crossedPrice) }}
-            </span>
           </div>
+          <p
+            v-if="discountPercent && crossedPrice"
+            class="pb-2 typography-text-sm text-neutral-500"
+            data-testid="product-card-crossed-price"
+          >
+            {{ crossedPriceLabel }}:
+            <span class="line-through">{{ format(crossedPrice) }}</span>
+            <span class="ml-1 text-[#C8102E]">-{{ discountPercent }}%</span>
+          </p>
           <p v-if="isDailyDeal" class="-mt-1 pb-2 typography-text-xs font-medium text-[#C8102E]">Nur heute</p>
+          <LowestPrice :product="product" class="!text-xs text-neutral-500" />
+          <div v-if="showBasePrice" class="mb-2">
+            <BasePriceInLine :base-price="basePrice" :unit-content="unitContent" :unit-name="unitName" />
+          </div>
         </template>
         <template v-if="key === 'addToCart' && configuration?.fields?.addToCart">
           <UiButton
@@ -345,9 +345,7 @@ const { send } = useNotification();
 const loading = ref(false);
 const config = useRuntimeConfig();
 const useTagsOnCategoryPage = config.public.useTagsOnCategoryPage;
-const name = computed(
-  () => getDisplayName(product.value) + productGetters.getGroupedAttributesString(product.value),
-);
+const name = computed(() => getDisplayName(product.value) + productGetters.getGroupedAttributesString(product.value));
 const manufacturer = computed(() => productGetters.getManufacturer(product.value));
 const ratingCount = computed(() => productGetters.getTotalReviews(product.value));
 const rating = computed(() => productGetters.getAverageRating(product.value, 'half'));
@@ -540,6 +538,34 @@ const discountPercent = computed(() => {
   if (!current || !crossed || crossed <= current || !differentPrices(current, crossed)) return 0;
   return Math.round((1 - current / crossed) * 100);
 });
+
+// Arizona: labels like large fashion shops – Tagesangebot, Bestseller (sold at least BESTSELLER_MIN times in the
+// last 7 days, from bestseller.json of shop_bestseller.py), Deal (reduced against the comparison price) and Neu
+// (plentyONE shop action "Neuheit" or released within the last NEW_DAYS days).
+const BESTSELLER_MIN = 10;
+const NEW_DAYS = 30;
+const { bestseller } = useArizonaShopFacts();
+const isBestseller = computed(
+  () => (bestseller.value?.[String(productGetters.getItemId(product.value))] ?? 0) >= BESTSELLER_MIN,
+);
+const isNew = computed(() => {
+  const item = product.value.item as { storeSpecial?: { id?: number } | null } | undefined;
+  if (item?.storeSpecial?.id === 2) return true;
+  const releasedAt = (product.value.variation as { releasedAt?: string | null } | undefined)?.releasedAt;
+  if (!releasedAt) return false;
+  const released = new Date(releasedAt.replace(' ', 'T')).getTime();
+  return !Number.isNaN(released) && released <= Date.now() && Date.now() - released < NEW_DAYS * 86_400_000;
+});
+const cardLabels = computed(() =>
+  [
+    { key: 'daily-deal', text: 'Tagesangebot', red: true, show: isDailyDeal.value },
+    { key: 'bestseller', text: 'Bestseller', red: false, show: isBestseller.value },
+    { key: 'deal', text: 'Deal', red: true, show: Boolean(discountPercent.value) && !isDailyDeal.value },
+    { key: 'new', text: 'Neu', red: false, show: isNew.value },
+  ].filter((label) => label.show),
+);
+// Special offers are compared with the regular price, everything else with the RRP
+const crossedPriceLabel = computed(() => (productGetters.getSpecialOffer(product.value) ? 'Statt' : 'UVP'));
 
 // Colour preview: current colour first, then up to three more, the rest as "+N".
 // Shows the colours found in the listing right away and swaps in all colours of the item once the card was visible.
