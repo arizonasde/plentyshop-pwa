@@ -82,7 +82,7 @@
           v-for="label in cardLabels"
           :key="label.key"
           class="rounded-md px-2.5 py-1.5 typography-text-sm font-bold leading-none"
-          :class="label.red ? 'bg-[#C8102E] text-white' : 'bg-white text-neutral-900'"
+          :class="labelColors[label.color]"
           :data-testid="`product-card-label-${label.key}`"
         >
           {{ label.text }}
@@ -556,12 +556,24 @@ const isNew = computed(() => {
   const released = new Date(releasedAt.replace(' ', 'T')).getTime();
   return !Number.isNaN(released) && released <= Date.now() && Date.now() - released < NEW_DAYS * 86_400_000;
 });
+// Sets: plentyONE bundles, "Set" in the item name (e.g. "2er-Set") or two-piece outfits (Jogginganzug, Zweiteiler)
+const isSet = computed(
+  () =>
+    Boolean((product.value.variation as { bundleType?: string | null } | undefined)?.bundleType) ||
+    /(^|[\s\-(])sets?($|[\s\-),.])|anzug\b|zweiteiler/i.test(getDisplayName(product.value)),
+);
+const labelColors = {
+  red: 'bg-[#C8102E] text-white',
+  white: 'bg-white text-neutral-900',
+  black: 'bg-neutral-900 text-white',
+} as const;
 const cardLabels = computed(() =>
   [
-    { key: 'daily-deal', text: 'Tagesangebot', red: true, show: isDailyDeal.value },
-    { key: 'bestseller', text: 'Bestseller', red: false, show: isBestseller.value },
-    { key: 'deal', text: 'Deal', red: true, show: Boolean(discountPercent.value) && !isDailyDeal.value },
-    { key: 'new', text: 'Neu', red: false, show: isNew.value },
+    { key: 'daily-deal', text: 'Tagesangebot', color: 'red', show: isDailyDeal.value },
+    { key: 'bestseller', text: 'Bestseller', color: 'white', show: isBestseller.value },
+    { key: 'deal', text: 'Deal', color: 'red', show: Boolean(discountPercent.value) && !isDailyDeal.value },
+    { key: 'new', text: 'Neu', color: 'black', show: isNew.value },
+    { key: 'set', text: 'Set', color: 'black', show: isSet.value },
   ].filter((label) => label.show),
 );
 // Special offers are compared with the regular price, everything else with the RRP
