@@ -576,12 +576,14 @@ const labelColors = {
   black: 'bg-neutral-900 text-white',
 } as const;
 const cardLabels = computed(() =>
-  [
-    { key: 'daily-deal', text: 'Tagesangebot', color: 'red', show: isDailyDeal.value },
-    { key: 'bestseller', text: 'Bestseller', color: 'white', show: isBestseller.value },
-    { key: 'deal', text: 'Deal', color: 'red', show: Boolean(discountPercent.value) && !isDailyDeal.value },
-    { key: 'new', text: 'Neu', color: 'black', show: isNew.value },
-  ].filter((label) => label.show),
+  (
+    [
+      { key: 'daily-deal', text: 'Tagesangebot', color: 'red', show: isDailyDeal.value },
+      { key: 'bestseller', text: 'Bestseller', color: 'white', show: isBestseller.value },
+      { key: 'deal', text: 'Deal', color: 'red', show: Boolean(discountPercent.value) && !isDailyDeal.value },
+      { key: 'new', text: 'Neu', color: 'black', show: isNew.value },
+    ] as { key: string; text: string; color: keyof typeof labelColors; show: boolean }[]
+  ).filter((label) => label.show),
 );
 // Special offers are compared with the regular price, everything else with the RRP
 const crossedPriceLabel = computed(() => (productGetters.getSpecialOffer(product.value) ? 'Statt' : 'UVP'));
