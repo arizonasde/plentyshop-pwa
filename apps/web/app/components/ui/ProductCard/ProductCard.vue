@@ -72,24 +72,40 @@
         </UiLink>
       </div>
 
-      <!-- Arizona: sets get their label in the top left corner of the image -->
-      <span
-        v-if="isSet"
-        class="pointer-events-none absolute top-2 left-2 rounded bg-neutral-900 px-2 py-1 text-[13px] font-bold leading-none text-white"
-        data-testid="product-card-label-set"
+      <!-- Arizona: Tagesangebot in the top left corner of the image -->
+      <ul
+        v-if="isDailyDeal"
+        class="pointer-events-none absolute top-2 left-2 right-14 flex flex-wrap gap-1"
+        data-testid="product-card-labels-top"
       >
-        Set
+        <li
+          v-if="isDailyDeal"
+          class="rounded px-2 py-1 text-[12px] font-bold leading-none"
+          :class="labelColors.red"
+          data-testid="product-card-label-daily-deal"
+        >
+          Tagesangebot
+        </li>
+      </ul>
+      <!-- Arizona: Set or Paket in the bottom right corner of the image -->
+      <span
+        v-if="bundleLabel"
+        class="pointer-events-none absolute bottom-2 right-2 rounded px-2 py-1 text-[12px] font-bold leading-none"
+        :class="labelColors.black"
+        :data-testid="`product-card-label-${bundleLabel === 'Set' ? 'set' : 'pack'}`"
+      >
+        {{ bundleLabel }}
       </span>
-      <!-- Arizona: label row at the bottom of the image (Tagesangebot, Bestseller, Deal, Neu) -->
+      <!-- Arizona: label row at the bottom of the image (Deal, Bestseller, Neu) -->
       <ul
         v-if="cardLabels.length"
-        class="pointer-events-none absolute bottom-2 left-2 right-2 flex flex-wrap gap-1"
+        class="pointer-events-none absolute bottom-2 left-2 right-16 flex flex-wrap gap-1"
         data-testid="product-card-labels"
       >
         <li
           v-for="label in cardLabels"
           :key="label.key"
-          class="rounded px-2 py-1 text-[13px] font-bold leading-none"
+          class="rounded px-2 py-1 text-[12px] font-bold leading-none"
           :class="labelColors[label.color]"
           :data-testid="`product-card-label-${label.key}`"
         >
@@ -211,7 +227,7 @@
           <UiLink
             :tag="NuxtLink"
             :to="productPath"
-            class="no-underline !text-neutral-900 typography-text-base line-clamp-2"
+            class="no-underline !text-neutral-700 typography-text-sm font-light line-clamp-2"
             variant="secondary"
             data-testid="productcard-name"
           >
@@ -223,7 +239,7 @@
           <NuxtLink
             v-if="manufacturer?.externalName"
             :to="localePath(arizonaBrandPath(manufacturer.externalName))"
-            class="block typography-text-base font-bold text-neutral-900 truncate no-underline hover:underline underline-offset-4"
+            class="block typography-text-sm font-semibold text-neutral-900 truncate no-underline hover:underline underline-offset-4"
             data-testid="productcard-manufacturer"
           >
             {{ formatBrandName(manufacturer.externalName) }}
@@ -247,8 +263,8 @@
           <!-- Arizona: price first (red and bold when reduced), below it the comparison price with the discount -->
           <div class="mt-2" :class="discountPercent ? 'pb-0.5' : 'pb-2'">
             <span
-              class="block typography-text-lg"
-              :class="discountPercent ? 'font-bold text-[#C8102E]' : 'font-normal text-neutral-900'"
+              class="block typography-text-base"
+              :class="discountPercent ? 'font-semibold text-[#C8102E]' : 'font-normal text-neutral-900'"
               data-testid="product-card-vertical-price"
             >
               <span v-if="showFromText" class="mr-1">{{ t('account.ordersAndReturns.orderDetails.priceFrom') }}</span>
@@ -258,7 +274,7 @@
           </div>
           <p
             v-if="discountPercent && crossedPrice"
-            class="pb-2 typography-text-sm text-neutral-500"
+            class="pb-2 typography-text-xs text-neutral-500"
             data-testid="product-card-crossed-price"
           >
             {{ crossedPriceLabel }}:
@@ -564,12 +580,19 @@ const isNew = computed(() => {
   const released = new Date(releasedAt.replace(' ', 'T')).getTime();
   return !Number.isNaN(released) && released <= Date.now() && Date.now() - released < NEW_DAYS * 86_400_000;
 });
-// Sets: plentyONE bundles, "Set" in the item name (e.g. "2er-Set") or two-piece outfits (Jogginganzug, Zweiteiler)
-const isSet = computed(
-  () =>
+// Paket: multipacks in the item name ("3er-Pack", "5er Pack", "Doppelpack", "Multipack", "Paket", "3 Stück").
+// Set: plentyONE bundles, "Set" in the item name ("2er-Set", "Trainingsset") or two-piece outfits (Jogginganzug, Zweiteiler).
+const bundleLabel = computed(() => {
+  const name = getDisplayName(product.value);
+  if (/\d+\s?er[\s-]?pack|\d+[\s-]?pack\b|doppelpack|multipack|\bpaket\b|\b\d+\s?(stück|stk)\b/i.test(name))
+    return 'Paket';
+  if (
     Boolean((product.value.variation as { bundleType?: string | null } | undefined)?.bundleType) ||
-    /(^|[\s\-(])sets?($|[\s\-),.])|anzug\b|zweiteiler/i.test(getDisplayName(product.value)),
-);
+    /sets?($|[\s\-),.])|anzug\b|zweiteiler/i.test(name.replace(/(sun|head|off|on|out|up|re|as|mind|tool)sets?\b/gi, ''))
+  )
+    return 'Set';
+  return '';
+});
 const labelColors = {
   red: 'bg-[#C8102E] text-white',
   white: 'bg-white text-neutral-900',
@@ -578,9 +601,8 @@ const labelColors = {
 const cardLabels = computed(() =>
   (
     [
-      { key: 'daily-deal', text: 'Tagesangebot', color: 'red', show: isDailyDeal.value },
+      { key: 'deal', text: 'Deal', color: 'red', show: Boolean(discountPercent.value) },
       { key: 'bestseller', text: 'Bestseller', color: 'white', show: isBestseller.value },
-      { key: 'deal', text: 'Deal', color: 'red', show: Boolean(discountPercent.value) && !isDailyDeal.value },
       { key: 'new', text: 'Neu', color: 'black', show: isNew.value },
     ] as { key: string; text: string; color: keyof typeof labelColors; show: boolean }[]
   ).filter((label) => label.show),
