@@ -72,16 +72,24 @@
         </UiLink>
       </div>
 
+      <!-- Arizona: sets get their label in the top left corner of the image -->
+      <span
+        v-if="isSet"
+        class="pointer-events-none absolute top-2 left-2 rounded bg-neutral-900 px-2 py-1 text-[13px] font-bold leading-none text-white"
+        data-testid="product-card-label-set"
+      >
+        Set
+      </span>
       <!-- Arizona: label row at the bottom of the image (Tagesangebot, Bestseller, Deal, Neu) -->
       <ul
         v-if="cardLabels.length"
-        class="pointer-events-none absolute bottom-3 left-3 right-3 flex flex-wrap gap-1.5"
+        class="pointer-events-none absolute bottom-2 left-2 right-2 flex flex-wrap gap-1"
         data-testid="product-card-labels"
       >
         <li
           v-for="label in cardLabels"
           :key="label.key"
-          class="rounded-md px-2.5 py-1.5 typography-text-sm font-bold leading-none"
+          class="rounded px-2 py-1 text-[13px] font-bold leading-none"
           :class="labelColors[label.color]"
           :data-testid="`product-card-label-${label.key}`"
         >
@@ -573,7 +581,6 @@ const cardLabels = computed(() =>
     { key: 'bestseller', text: 'Bestseller', color: 'white', show: isBestseller.value },
     { key: 'deal', text: 'Deal', color: 'red', show: Boolean(discountPercent.value) && !isDailyDeal.value },
     { key: 'new', text: 'Neu', color: 'black', show: isNew.value },
-    { key: 'set', text: 'Set', color: 'black', show: isSet.value },
   ].filter((label) => label.show),
 );
 // Special offers are compared with the regular price, everything else with the RRP
