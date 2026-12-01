@@ -20,21 +20,6 @@
             </template>
             <template v-if="key === 'itemName' && configuration?.fields.itemName">
               <!-- Arizona: brand and Name 2 form one H1 ("Timezone Hose Regular Fit") for search engines -->
-              <!-- Arizona: the same labels as on the product card (Tagesangebot, Deal, Bestseller, Neu, Set/Paket) -->
-              <ul v-if="detailLabels.length" class="mb-2 flex flex-wrap gap-1" data-testid="product-labels">
-                <li
-                  v-for="label in detailLabels"
-                  :key="label.key"
-                  class="rounded px-2 py-1 text-[12px] font-bold leading-none"
-                  :class="[
-                    labelColors[label.color],
-                    label.color === 'white' ? 'ring-1 ring-inset ring-neutral-300' : '',
-                  ]"
-                  :data-testid="`product-label-${label.key}`"
-                >
-                  {{ label.text }}
-                </li>
-              </ul>
               <h1 class="break-word mb-2">
                 <span
                   v-if="brandName"
@@ -303,7 +288,6 @@
 import { productGetters, reviewGetters, productBundleGetters } from '@plentymarkets/shop-api';
 import { SfCounter, SfRating, SfIconShoppingCart, SfLoaderCircular, SfTooltip } from '@storefront-ui/vue';
 import type { PriceCardPadding, PriceCardTextBlockItem, PurchaseCardProps } from '~/components/ui/PurchaseCard/types';
-import type { ArizonaProductLabel } from '~/composables/useArizonaProductLabels/types';
 import type { PayPalAddToCartCallback } from '#paypal/types';
 const isTextBlock = (item: unknown): item is PriceCardTextBlockItem =>
   typeof item === 'object' && item !== null && (item as PriceCardTextBlockItem).type === 'textBlock';
@@ -391,23 +375,8 @@ const { addToCart, loading } = useCart();
 const quantitySelectorValue = ref(productGetters.getMinimumOrderQuantity(props?.product));
 const { openQuickCheckout } = useQuickCheckout();
 const purchaseProduct = computed(() => props.product);
-const {
-  crossedPrice,
-  price: currentPrice,
-  isDailyDeal,
-  discountPercent,
-  bundleLabel,
-  labels: dealLabels,
-  crossedPriceLabel,
-  labelColors,
-} = useArizonaProductLabels(purchaseProduct);
-const detailLabels = computed<ArizonaProductLabel[]>(() => [
-  ...(isDailyDeal.value ? [{ key: 'daily-deal', text: 'Tagesangebot', color: 'red' as const }] : []),
-  ...dealLabels.value,
-  ...(bundleLabel.value
-    ? [{ key: bundleLabel.value === 'Set' ? 'set' : 'pack', text: bundleLabel.value, color: 'black' as const }]
-    : []),
-]);
+const { crossedPrice, price: currentPrice, discountPercent, crossedPriceLabel } =
+  useArizonaProductLabels(purchaseProduct);
 const { format } = usePriceFormatter();
 const isReducedPrice = computed(() => crossedPrice.value !== null && crossedPrice.value > currentPrice.value);
 

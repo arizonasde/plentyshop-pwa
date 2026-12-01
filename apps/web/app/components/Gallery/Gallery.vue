@@ -26,6 +26,8 @@
           />
         </SwiperSlide>
       </Swiper>
+      <!-- Arizona: Tagesangebot, Deal, Bestseller, Neu and Set/Paket on the product image -->
+      <ArizonaProductImageLabels />
     </div>
 
     <div
