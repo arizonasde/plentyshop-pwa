@@ -150,11 +150,11 @@ const dropdownStyle = computed(() => {
 });
 
 const updateDropdownBounds = () => {
-  let el = rootRef.value;
-  while (el && el.tagName !== 'HEADER') {
-    el = el.parentElement;
-  }
-  const headerBottom = el ? el.getBoundingClientRect().bottom : 0;
+  // Unser Kopf ist ein div.header-blocks ohne <header>: ohne Treffer lag die Liste bei top 0 über dem Suchfeld
+  const root = rootRef.value;
+  const header = root?.closest('header, .header-blocks');
+  const anchor = header ?? root;
+  const headerBottom = anchor ? anchor.getBoundingClientRect().bottom : 0;
 
   const container = previewContainer.value;
   const left = container ? container.getBoundingClientRect().left : 0;
