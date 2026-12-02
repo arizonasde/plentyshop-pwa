@@ -178,6 +178,7 @@
 import { productGetters } from '@plentymarkets/shop-api';
 import type { Locale } from '#i18n';
 import { ARIZONA_BRAND_STORIES } from '~/utils/arizonaBrandStories';
+import { arizonaNoCacheConfig } from '~/utils/arizonaNoCache';
 import { ArizonaBrandStreet, ArizonaBrandShowcase } from '#components';
 
 /**
@@ -240,7 +241,8 @@ const { data } = await useAsyncData(
           itemsPerPage: PAGE_SIZE,
           page: currentPage.value,
           sort: 'item.score',
-        }),
+          // Arizona: Markenlisten frisch laden, sonst friert die Middleware die Liste tagelang ein (02.12.2026)
+        }, arizonaNoCacheConfig()),
   { transform: trimListingProducts, watch: [currentPage] },
 );
 
