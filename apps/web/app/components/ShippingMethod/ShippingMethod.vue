@@ -1,7 +1,7 @@
 <template>
   <div data-testid="shipping-method" class="@md:px-4 my-6 @5xl:!my-4">
     <h3 class="text-neutral-900 text-lg font-bold">{{ t('shipping.method.heading') }}</h3>
-    <div v-if="hasCheckoutAddress">
+    <div v-if="hasCheckoutAddress || shippingMethods.length > 0">
       <div v-if="!loading" class="mt-4">
         <ul
           v-if="shippingMethods && shippingMethods.length > 0"
@@ -112,4 +112,16 @@ const updateShippingMethod = (shippingId: string) => {
 const getShippingAmount = (amount: string) => {
   return amount === '0' ? t('shipping.method.free') : format(Number(amount));
 };
+// Arizona: shipping methods are shown before an address is entered (plentyONE uses the session's country) and the
+// first one is chosen when the cart has none of the listed methods, so a shipping method is always preselected
+watch(
+  shippingMethods,
+  (methods) => {
+    if (disabled || !methods?.length) return;
+    const current = shippingProviderGetters.getShippingProfileId(cart.value);
+    const ids = methods.map((method) => shippingProviderGetters.getParcelServicePresetId(method));
+    if (!current || !ids.includes(current)) updateShippingMethod(ids[0]!);
+  },
+  { immediate: true },
+);
 </script>
