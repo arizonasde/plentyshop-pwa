@@ -6,28 +6,32 @@
         v-for="logo in logos"
         :key="logo.name"
         :title="logo.name"
-        class="w-[64px] h-[40px] rounded-md border border-neutral-200 bg-white flex items-center justify-center overflow-hidden"
-        :class="logo.tileClass"
+        class="w-[64px] h-[40px] rounded-md border border-neutral-200 bg-white flex items-center justify-center overflow-hidden p-1"
       >
-        <img v-if="logo.src" :src="logo.src" :alt="logo.name" width="64" height="32" class="w-full h-full" />
-        <span v-else :class="logo.textClass">{{ logo.text }}</span>
+        <img v-if="logo.src" :src="logo.src" :alt="logo.name" width="56" height="32" class="max-w-full max-h-full object-contain" />
+        <span v-else class="text-[11px] font-bold leading-tight text-center text-neutral-900">{{ logo.name }}</span>
       </li>
     </ul>
   </div>
 </template>
 
 <script setup lang="ts">
+import { getArizonaPaymentDisplay, sortArizonaPaymentMethods } from '~/utils/arizonaPayment';
+
 /**
- * Arizona: payment methods offered in the shop (see utils/arizonaPayment.ts) as small tiles under the cart's checkout
- * button. Own logo files where they exist, otherwise a plain word mark.
+ * Arizona: all payment methods plentyONE currently offers in this shop, with the same names, logos and order as in
+ * the checkout (utils/arizonaPayment.ts), shown under the cart's checkout button.
  */
-const logos = [
-  { name: 'PayPal', text: 'PayPal', textClass: 'font-extrabold italic text-[13px] text-[#003087]' },
-  { name: 'Klarna', text: 'Klarna.', tileClass: '!bg-[#FFB3C7] !border-[#FFB3C7]', textClass: 'font-extrabold text-[13px] text-black' },
-  { name: 'Kreditkarte (Visa, Mastercard)', src: '/_nuxt-plenty/payment-logos/kreditkarte.svg' },
-  { name: 'Rechnung', src: '/_nuxt-plenty/payment-logos/rechnung.svg' },
-  { name: 'Lastschrift (SEPA)', text: 'SEPA', textClass: 'font-extrabold italic text-[13px] text-[#10298E]' },
-  { name: 'Vorkasse', src: '/_nuxt-plenty/payment-logos/vorkasse.svg' },
-  { name: 'Sofortüberweisung', text: 'Sofort', textClass: 'font-bold text-[12px] text-neutral-900' },
-];
+const { data: paymentMethods, fetchPaymentMethods } = usePaymentMethods();
+
+const logos = computed(() =>
+  sortArizonaPaymentMethods(paymentMethods.value?.list ?? []).map((method) => {
+    const display = getArizonaPaymentDisplay(method);
+    return { name: display.title, src: display.logo };
+  }),
+);
+
+onMounted(async () => {
+  if (!paymentMethods.value?.list?.length) await fetchPaymentMethods();
+});
 </script>
