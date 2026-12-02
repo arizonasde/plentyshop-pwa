@@ -24,25 +24,18 @@ import { getArizonaPaymentDisplay, sortArizonaPaymentMethods } from '~/utils/ari
  */
 const { data: paymentMethods, fetchPaymentMethods } = usePaymentMethods();
 
-// Google Pay and Apple Pay (PayPal plugin, active for DE, AT, BE, ES, FR, IT, NL, PL) only reach the list after the
-// checkout has told plentyONE which wallets the browser supports – Apple Pay never in Chrome. They are accepted, so
-// they are always shown.
-const PAYPAL_LOGOS = 'https://cdn02.plentyone.com/f05ilw2rfpls/plugin/57/paypal/images/logos/smartPayment/';
-const WALLETS = [
-  { id: 6045, name: 'Apple Pay', src: `${PAYPAL_LOGOS}PAYPAL_APPLE_PAY.svg` },
-  { id: 6044, name: 'Google Pay', src: `${PAYPAL_LOGOS}PAYPAL_GOOGLE_PAY.svg` },
-];
+// Apple Pay (6045) and Google Pay (6044) are not offered (owner decision 02.12.2026), even if the PayPal plugin
+// lists them once the browser has reported its wallets.
+const HIDDEN_PAYMENT_METHOD_IDS = [6044, 6045];
 
-const logos = computed(() => {
-  const methods = sortArizonaPaymentMethods(paymentMethods.value?.list ?? []);
-  const fromShop = methods
-    .filter((method) => !WALLETS.some((wallet) => wallet.id === method.id))
+const logos = computed(() =>
+  sortArizonaPaymentMethods(paymentMethods.value?.list ?? [])
+    .filter((method) => !HIDDEN_PAYMENT_METHOD_IDS.includes(method.id))
     .map((method) => {
       const display = getArizonaPaymentDisplay(method);
       return { name: display.title, src: display.logo };
-    });
-  return [...fromShop, ...WALLETS.map(({ name, src }) => ({ name, src }))];
-});
+    }),
+);
 
 onMounted(async () => {
   if (!paymentMethods.value?.list?.length) await fetchPaymentMethods();
