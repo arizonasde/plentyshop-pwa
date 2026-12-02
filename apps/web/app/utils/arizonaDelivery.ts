@@ -168,3 +168,17 @@ export const getArizonaDeliveryPromise = (now = new Date()) => {
     orderWithin: formatArizonaDuration(minutesToCutoff),
   };
 };
+
+/**
+ * Expected delivery of the first two delivery days for the checkout, e.g. "Morgen, 03.12. – Fr., 04.12." or
+ * "Mo., 07.12. – Di., 08.12.".
+ */
+export const formatArizonaExpectedDelivery = (now = new Date()) => {
+  const { today } = germanNow(now);
+  const { earliest } = getArizonaShipping(now);
+  const second = nextDay(earliest, isDeliveryDay);
+  const date = (d: Date) => `${String(d.getUTCDate()).padStart(2, '0')}.${String(d.getUTCMonth() + 1).padStart(2, '0')}.`;
+  const day = (d: Date) =>
+    key(d) === key(addDays(today, 1)) ? `Morgen, ${date(d)}` : `${WEEKDAYS_SHORT[d.getUTCDay()]}., ${date(d)}`;
+  return `${day(earliest)} – ${day(second)}`;
+};
