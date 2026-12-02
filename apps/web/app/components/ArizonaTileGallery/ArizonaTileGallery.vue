@@ -28,6 +28,8 @@
           :width="index < bigCount ? 800 : 485"
           :height="index < bigCount ? 1067 : 647"
         />
+        <!-- Arizona: Tagesangebot, Deal, Bestseller, Neu and Set/Paket on the first image -->
+        <ArizonaProductImageLabels v-if="index === 0" top-left-offset />
       </button>
       <!-- Arizona: KI-Produktvideo als zweite große Kachel, falls für die Variante vorhanden -->
       <ArizonaProductVideo v-if="index === 0 && hasVideo" class="col-span-3" />

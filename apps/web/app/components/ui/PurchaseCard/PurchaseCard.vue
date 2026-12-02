@@ -49,7 +49,7 @@
               <!-- Arizona: countdown for today's deals -->
               <ArizonaDealCountdown :item-id="productGetters.getItemId(product)" class="mb-2" />
               <div class="flex space-x-2">
-                <Price :crossed-price="crossedPrice" :price="priceWithProperties" />
+                <Price :crossed-price="crossedPrice" :price="priceWithProperties" hide-crossed-price />
                 <div
                   v-if="(productBundleGetters?.getBundleDiscount(product) ?? 0) > 0 && showBundleComponents"
                   class="m-auto"
@@ -59,6 +59,16 @@
                   }}</UiTag>
                 </div>
               </div>
+              <!-- Arizona: comparison price with the saving in percent, like on the product card -->
+              <p
+                v-if="discountPercent && crossedPrice"
+                class="-mt-1 mb-1 typography-text-sm text-neutral-500"
+                data-testid="product-crossed-price"
+              >
+                {{ crossedPriceLabel }}:
+                <span class="line-through">{{ format(crossedPrice) }}</span>
+                <span class="ml-1 font-semibold text-[#C8102E]">-{{ discountPercent }}%</span>
+              </p>
               <LowestPrice :product="product" />
               <BasePrice
                 v-if="productGetters.showPricePerUnit(product)"
@@ -364,7 +374,9 @@ const { clear, send } = useNotification();
 const { addToCart, loading } = useCart();
 const quantitySelectorValue = ref(productGetters.getMinimumOrderQuantity(props?.product));
 const { openQuickCheckout } = useQuickCheckout();
-const { crossedPrice, price: currentPrice } = useProductPrice(props?.product);
+const purchaseProduct = computed(() => props.product);
+const { crossedPrice, price: currentPrice, discountPercent, crossedPriceLabel } =
+  useArizonaProductLabels(purchaseProduct);
 const { format } = usePriceFormatter();
 const isReducedPrice = computed(() => crossedPrice.value !== null && crossedPrice.value > currentPrice.value);
 

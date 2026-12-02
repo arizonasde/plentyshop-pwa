@@ -549,66 +549,15 @@ const addWithLoader = async (productId: number, quickCheckout = true) => {
     loading.value = false;
   }
 };
-const differentPrices = (price: number, crossedPrice: number) => {
-  return crossedPrice ? Math.round(price * 100) / 100 !== Math.round(crossedPrice * 100) / 100 : false;
-};
-
-const { isDeal } = useArizonaDailyDeals();
-const isDailyDeal = computed(() => isDeal(productGetters.getItemId(product.value)));
-
-const discountPercent = computed(() => {
-  const current = price.value;
-  const crossed = crossedPrice.value;
-  if (!current || !crossed || crossed <= current || !differentPrices(current, crossed)) return 0;
-  return Math.round((1 - current / crossed) * 100);
-});
-
-// Arizona: labels like large fashion shops – Tagesangebot, Bestseller (sold at least BESTSELLER_MIN times in the
-// last 7 days, from bestseller.json of shop_bestseller.py), Deal (reduced against the comparison price) and Neu
-// (plentyONE shop action "Neuheit" or released within the last NEW_DAYS days).
-const BESTSELLER_MIN = 10;
-const NEW_DAYS = 30;
-const { bestseller } = useArizonaShopFacts();
-const isBestseller = computed(
-  () => (bestseller.value?.[String(productGetters.getItemId(product.value))] ?? 0) >= BESTSELLER_MIN,
-);
-const isNew = computed(() => {
-  const item = product.value.item as { storeSpecial?: { id?: number } | null } | undefined;
-  if (item?.storeSpecial?.id === 2) return true;
-  const releasedAt = (product.value.variation as { releasedAt?: string | null } | undefined)?.releasedAt;
-  if (!releasedAt) return false;
-  const released = new Date(releasedAt.replace(' ', 'T')).getTime();
-  return !Number.isNaN(released) && released <= Date.now() && Date.now() - released < NEW_DAYS * 86_400_000;
-});
-// Paket: multipacks in the item name ("3er-Pack", "5er Pack", "Doppelpack", "Multipack", "Paket", "3 Stück").
-// Set: plentyONE bundles, "Set" in the item name ("2er-Set", "Trainingsset") or two-piece outfits (Jogginganzug, Zweiteiler).
-const bundleLabel = computed(() => {
-  const name = getDisplayName(product.value);
-  if (/\d+\s?er[\s-]?pack|\d+[\s-]?pack\b|doppelpack|multipack|\bpaket\b|\b\d+\s?(stück|stk)\b/i.test(name))
-    return 'Paket';
-  if (
-    Boolean((product.value.variation as { bundleType?: string | null } | undefined)?.bundleType) ||
-    /sets?($|[\s\-),.])|anzug\b|zweiteiler/i.test(name.replace(/(sun|head|off|on|out|up|re|as|mind|tool)sets?\b/gi, ''))
-  )
-    return 'Set';
-  return '';
-});
-const labelColors = {
-  red: 'bg-[#C8102E] text-white',
-  white: 'bg-white text-neutral-900',
-  black: 'bg-neutral-900 text-white',
-} as const;
-const cardLabels = computed(() =>
-  (
-    [
-      { key: 'deal', text: 'Deal', color: 'red', show: Boolean(discountPercent.value) },
-      { key: 'bestseller', text: 'Bestseller', color: 'white', show: isBestseller.value },
-      { key: 'new', text: 'Neu', color: 'black', show: isNew.value },
-    ] as { key: string; text: string; color: keyof typeof labelColors; show: boolean }[]
-  ).filter((label) => label.show),
-);
-// Special offers are compared with the regular price, everything else with the RRP
-const crossedPriceLabel = computed(() => (productGetters.getSpecialOffer(product.value) ? 'Statt' : 'UVP'));
+// Arizona: Tagesangebot, Deal, Bestseller, Neu and Set/Paket come from the shared label composable
+const {
+  isDailyDeal,
+  discountPercent,
+  bundleLabel,
+  labels: cardLabels,
+  crossedPriceLabel,
+  labelColors,
+} = useArizonaProductLabels(product);
 
 // Colour preview: current colour first, then up to three more, the rest as "+N".
 // Shows the colours found in the listing right away and swaps in all colours of the item once the card was visible.
