@@ -6,13 +6,11 @@
   >
     <SfIconSearch class="shrink-0 text-neutral-500" size="sm" aria-hidden="true" />
     <span class="truncate">
-      <template v-if="match">
-        {{ parsedText.before }}
-        <strong class="font-semibold text-neutral-900">
-          {{ parsedText.match }}
-        </strong>
-        {{ parsedText.after }}
-      </template>
+      <!-- eine Zeile: Umbrüche zwischen den Teilen würden als Leerzeichen erscheinen („je ans“ statt „jeans“) -->
+      <template v-if="match"
+        >{{ parsedText.before }}<strong class="font-semibold text-neutral-900">{{ parsedText.match }}</strong
+        >{{ parsedText.after }}</template
+      >
       <template v-else>{{ item.label }}</template>
     </span>
     <span class="ml-auto shrink-0 text-xs text-neutral-500">({{ item.count }})</span>
