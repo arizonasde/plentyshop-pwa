@@ -1,3 +1,4 @@
+import { getCategoryRedirect } from '../utils/arizonaCategoryRedirect';
 import { getEnglishRedirect } from '../utils/arizonaEnglishRedirect';
 
 /**
@@ -29,6 +30,8 @@ export default defineEventHandler((event) => {
   const [rawPath = '/', query] = (event.path ?? '/').split('?');
   const english = getEnglishRedirect(rawPath);
   if (english) return sendRedirect(event, `${english}${query ? `?${query}` : ''}`, 301);
+  const category = getCategoryRedirect(rawPath);
+  if (category) return sendRedirect(event, `${category}${query ? `?${query}` : ''}`, 301);
   const path = rawPath
     .replace(/\/+$/, '')
     .toLowerCase()
