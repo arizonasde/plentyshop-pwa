@@ -1,3 +1,5 @@
+import { getEnglishRedirect } from '../utils/arizonaEnglishRedirect';
+
 /**
  * Arizona: permanent redirects from the content pages of the old shop (Ceres) to the pages of this shop,
  * so links and search rankings of the old addresses keep working instead of showing an empty category.
@@ -25,7 +27,12 @@ const REDIRECTS: Record<string, string> = {
 
 export default defineEventHandler((event) => {
   const [rawPath = '/', query] = (event.path ?? '/').split('?');
-  const path = rawPath.replace(/\/+$/, '').toLowerCase().replace(/^\/arizona2017-test(?=\/)/, '');
+  const english = getEnglishRedirect(rawPath);
+  if (english) return sendRedirect(event, `${english}${query ? `?${query}` : ''}`, 301);
+  const path = rawPath
+    .replace(/\/+$/, '')
+    .toLowerCase()
+    .replace(/^\/arizona2017-test(?=\/)/, '');
   const target = REDIRECTS[path] ?? (rawPath.toLowerCase().startsWith('/arizona2017-test') ? '/' : undefined);
   if (!target) return;
   const [targetPath, hash] = target.split('#');

@@ -238,10 +238,15 @@ export const useUrlPageMeta: UseUrlPageMetaReturn = () => {
         return '';
       }
 
-      if (currentPage.value >= maxIndexedPage.value + 1) {
-        return 'noindex, follow';
-      }
-      return categoryGetters.getCategoryRobots(productsCatalog.value.category);
+      // Arizona: also noindex for item categories without products (Google reports them as "Soft 404")
+      const isItemCategory = productsCatalog.value.category.type === 'item';
+      const productCount = isItemCategory ? (productsCatalog.value.products?.length ?? 0) : 1;
+      return getArizonaCategoryRobots(
+        categoryGetters.getCategoryRobots(productsCatalog.value.category),
+        currentPage.value,
+        maxIndexedPage.value,
+        productCount,
+      );
     });
   };
 

@@ -197,7 +197,9 @@ export const useStructuredData: useStructuredDataReturn = () => {
       productGetters.getVariationId(product);
     const offerPath =
       productPath && !isSingleProductUrlSchemeEnabled
-        ? localePath(`/${productGetters.getUrlPath(product)}_${productGetters.getItemId(product)}_${canonicalVariationId}`)
+        ? localePath(
+            `/${productGetters.getUrlPath(product)}_${productGetters.getItemId(product)}_${canonicalVariationId}`,
+          )
         : productPath;
     const offers: SchemaOffer = {
       '@type': 'Offer',
@@ -347,7 +349,8 @@ export const useStructuredData: useStructuredDataReturn = () => {
     let robotsContent = product.seoSettings?.robots || '';
 
     if (
-      (!product.seoSettings?.forceRobotsValue && Object.keys(route.query).length > 0) ||
+      // Arizona: tracking parameters (ReferrerID from Google Shopping, utm_*, gclid …) do not change the page
+      (!product.seoSettings?.forceRobotsValue && hasContentQueryParams(route.query)) ||
       product.seoSettings?.forceNoIndex
     ) {
       robotsContent = 'noindex';
@@ -374,18 +377,18 @@ export const useStructuredData: useStructuredDataReturn = () => {
       const runtimeConfig = useRuntimeConfig();
       const route = useRoute();
 
-      const backendHref =
+      // Arizona: the canonical never carries query parameters (e.g. ?ReferrerID=7 from Google Shopping)
+      const backendHref = stripUrlQuery(
         productSeoSettingsGetters.getCanonicalHref(canonical) ||
-        `${runtimeConfig.public.domain}${localePath(route.path)}`;
+          `${runtimeConfig.public.domain}${localePath(route.path)}`,
+      );
 
       // Sizes of one colour share a canonical: swap the trailing variation id for the group's first variation.
       const groupVariationId = getCanonicalVariationId(
         product,
         Number(runtimeConfig.public.canonicalGroupAttributeId || 0),
       );
-      const canonicalHref = groupVariationId
-        ? backendHref.replace(/_(\d+)_(\d+)(\/?)$/, `_$1_${groupVariationId}$3`)
-        : backendHref;
+      const canonicalHref = toGroupVariationUrl(backendHref, groupVariationId);
 
       const canonicalUrl = applyTrailingSlashToUrl(canonicalHref);
       useHead({
@@ -397,7 +400,13 @@ export const useStructuredData: useStructuredDataReturn = () => {
         return {
           rel: 'alternate' as const,
           hreflang: productSeoSettingsGetters.getCanonicalAlternateHreflang(item),
-          href: applyTrailingSlashToUrl(productSeoSettingsGetters.getCanonicalAlternateHref(item)),
+          // Arizona: hreflang must point to the canonical of each language (first variation of the colour)
+          href: applyTrailingSlashToUrl(
+            toGroupVariationUrl(
+              stripUrlQuery(productSeoSettingsGetters.getCanonicalAlternateHref(item)),
+              groupVariationId,
+            ),
+          ),
         };
       });
 
