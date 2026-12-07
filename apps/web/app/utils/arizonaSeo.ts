@@ -195,3 +195,73 @@ export const trimListingProducts = <T extends { data?: { products?: Product[] } 
   }
   return response;
 };
+
+/**
+ * Query parameters that only track where a visitor came from (Google Shopping, ads, newsletters).
+ * They do not change the page content, so they must neither switch a product page to noindex
+ * nor end up in its canonical URL.
+ */
+const TRACKING_PARAM_PATTERN = /^(referrerid|utm_[a-z_]+|gclid|gbraid|wbraid|fbclid|msclkid|srsltid|mc_cid|mc_eid)$/i;
+
+export const isTrackingParam = (key: string): boolean => TRACKING_PARAM_PATTERN.test(key);
+
+/** True when the query has at least one parameter that changes the content (sort, filter, …). */
+export const hasContentQueryParams = (query: Record<string, unknown>): boolean =>
+  Object.keys(query).some((key) => !isTrackingParam(key));
+
+/** Removes query string and hash from an absolute or relative URL. */
+export const stripUrlQuery = (url: string): string => url.split(/[?#]/)[0] ?? url;
+
+const normalizeUrlPath = (path: string): string => {
+  let decoded = path;
+  try {
+    decoded = decodeURI(path);
+  } catch {
+    // keep the raw path when it is not valid URI encoding
+  }
+  return decoded.replace(/\/+$/, '').toLowerCase();
+};
+
+/**
+ * Arizona: product pages answer to any slug as long as the ids at the end match
+ * (old names, slugs of another language, missing category path). Returns the path the visitor
+ * should be sent to with a 301, or `undefined` when the requested path already is the right one.
+ *
+ * @param requestedPath path of the request, e.g. `/pl/donna/maglioncino_9327_223172`
+ * @param expectedItemPath localized item path without variation, e.g. `/pl/kobiety/sweater_9327`
+ */
+export const getProductSlugRedirect = (requestedPath: string, expectedItemPath: string): string | undefined => {
+  const ids = requestedPath.match(/_(\d+)(?:_(\d+))?\/?$/);
+  const expectedIds = expectedItemPath.match(/_(\d+)\/?$/);
+  if (!ids || !expectedIds || ids[1] !== expectedIds[1]) return undefined;
+  // nothing usable to compare with: never redirect to an empty slug
+  if (/^\/?([a-z]{2}\/)?_\d+$/.test(expectedItemPath)) return undefined;
+
+  const expectedPath = ids[2]
+    ? `${expectedItemPath.replace(/\/+$/, '')}_${ids[2]}`
+    : expectedItemPath.replace(/\/+$/, '');
+  return normalizeUrlPath(requestedPath) === normalizeUrlPath(expectedPath) ? undefined : expectedPath;
+};
+
+/**
+ * Arizona: robots value for category pages. Pages after the configured last indexed page and
+ * categories without any product (they look like an error page to Google: "Soft 404") get
+ * `noindex, follow`; everything else keeps the category's own setting.
+ */
+export const getArizonaCategoryRobots = (
+  categoryRobots: string,
+  currentPage: number,
+  maxIndexedPage: number,
+  productCount: number,
+): string => {
+  if (currentPage > Math.max(maxIndexedPage, 1) || productCount === 0) return 'noindex, follow';
+  return categoryRobots;
+};
+
+/** Arizona: a page number behind the last page of a category does not exist (404 instead of an empty list). */
+export const isPageBeyondLast = (currentPage: number, totals: number, itemsPerPage: number): boolean =>
+  currentPage > 1 && itemsPerPage > 0 && currentPage > Math.max(Math.ceil(totals / itemsPerPage), 1);
+
+/** Arizona: swaps the trailing variation id of a product URL for the colour group's first variation. */
+export const toGroupVariationUrl = (url: string, groupVariationId?: number): string =>
+  groupVariationId ? url.replace(/_(\d+)_(\d+)(\/?)$/, `_$1_${groupVariationId}$3`) : url;

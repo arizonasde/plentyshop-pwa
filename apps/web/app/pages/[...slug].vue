@@ -64,6 +64,21 @@ const handleQueryUpdate = async () => {
       statusMessage: 'Page not found',
     });
   }
+  // Arizona: a page number behind the last page is no page (Google: "Soft 404")
+  const facets = getFacetsFromURL();
+  if (
+    productsCatalog.value.category.type === 'item' &&
+    isPageBeyondLast(
+      Number(facets.page) || 1,
+      productsCatalog.value.pagination?.totals ?? 0,
+      Number(facets.itemsPerPage) || 0,
+    )
+  ) {
+    throw createError({
+      statusCode: 404,
+      statusMessage: 'Page not found',
+    });
+  }
 };
 
 await handleQueryUpdate().then(() => {
@@ -112,7 +127,9 @@ const keywordsContent = computed((): string =>
     : (process.env.METAKEYWORDS ?? ''),
 );
 
-const robotsContent = computed(() => getCategoryRobotsContent(productsCatalog));
+// Arizona: getCategoryRobotsContent already returns a computed; wrapping it again left the robots tag at the
+// shop default, so later pages and empty categories stayed indexable.
+const robotsContent = getCategoryRobotsContent(productsCatalog);
 
 watch(
   () => route.query,
@@ -135,7 +152,7 @@ useHead({
   meta: [
     { name: 'description', content: descriptionContent },
     { name: 'keywords', content: keywordsContent },
-    { name: 'robots', content: robotsContent.value },
+    { name: 'robots', content: robotsContent },
   ],
 });
 </script>

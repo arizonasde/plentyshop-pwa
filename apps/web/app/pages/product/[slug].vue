@@ -74,6 +74,18 @@ if (redirectToItem) {
   });
 }
 
+// Arizona: any slug with the right ids answers the product (old names, slugs of another language).
+// Send search engines and visitors to the one current address instead of serving duplicates.
+if (import.meta.server && !redirectToItem && !route.path.includes('/a-')) {
+  const urlPath = productGetters.getUrlPath(product.value);
+  const slugRedirect = urlPath
+    ? getProductSlugRedirect(route.path, localePath(`/${urlPath}_${productGetters.getItemId(product.value)}`))
+    : undefined;
+  if (slugRedirect) {
+    await navigateTo({ path: slugRedirect, query: route.query }, { redirectCode: 301, replace: true });
+  }
+}
+
 setCurrentProduct(productForEditor.value || ({} as Product));
 setProductMeta();
 setBlocksListContext('product');
