@@ -57,13 +57,12 @@ export const useCategoryFilter = (to?: RouteLocationNormalizedGeneric): UseCateg
    */
   const getFacetsFromURL = (): GetFacetsFromURLResponse => {
     const { getCategoryUrlFromRoute } = useLocalization();
-    const { getSetting: defaultSortingOption } = useSiteSettings('defaultSortingOption');
-    const { getSetting: defaultSortingSearch } = useSiteSettings('defaultSortingSearch');
     const config = useRuntimeConfig().public;
 
     const currentRoute = getRoute();
 
-    const defaultOption = isPageOfType('search') ? defaultSortingSearch() : defaultSortingOption();
+    // Arizona: fixed default sorting (utils/arizonaSorting.ts) instead of the shop setting
+    const defaultOption = arizonaDefaultSort(isPageOfType('search'));
 
     return {
       categoryUrlPath: getCategoryUrlFromRoute(currentRoute.fullPath),

@@ -22,19 +22,15 @@ import { SfSelect } from '@storefront-ui/vue';
 import { useRoute } from 'vue-router';
 const props = defineProps<{ selectionModeCompact?: boolean }>();
 const { updateSorting } = useCategoryFilter();
-const { getJsonSetting: availableSortingOptions } = useSiteSettings('availableSortingOptions');
-const { getSetting: defaultSortingSearch } = useSiteSettings('defaultSortingSearch');
-const { getSetting: defaultSortingOption } = useSiteSettings('defaultSortingOption');
 
 const route = useRoute();
 const useSelectionModeCompact = computed(() => props.selectionModeCompact);
 watch(useSelectionModeCompact, (on) => {
   if (on) updateSorting('');
 });
-const options = computed<string[]>(() => availableSortingOptions());
-const defaultOption = computed<string | undefined>(() =>
-  isPageOfType('search') ? defaultSortingSearch() : defaultSortingOption(),
-);
+// Arizona: fixed options and default (utils/arizonaSorting.ts) instead of the shop settings
+const options = computed<string[]>(() => arizonaSortOptions(isPageOfType('search')));
+const defaultOption = computed<string | undefined>(() => arizonaDefaultSort(isPageOfType('search')));
 
 const selected = computed<string>({
   get: () => {

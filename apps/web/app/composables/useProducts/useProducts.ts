@@ -40,15 +40,40 @@ export const useProducts: UseProductsReturn = (category = '') => {
 
     const identifier = category || params.categoryUrlPath || params.categoryId;
 
-    const { data } = await useAsyncData(
-      `useProducts-${identifier}-${JSON.stringify(params)}`,
-      // Arizona: bypass the frozen middleware cache (see utils/arizonaNoCache.ts)
-      () =>
-        (useSdk().plentysystems.getFacet as unknown as (p: FacetSearchCriteria, c: unknown) => ReturnType<
-          ReturnType<typeof useSdk>['plentysystems']['getFacet']
-        >)(params, arizonaNoCacheConfig()),
-      { transform: trimListingProducts },
-    );
+    // Arizona: bypass the frozen middleware cache (see utils/arizonaNoCache.ts)
+    const getFacet = (criteria: FacetSearchCriteria) =>
+      (
+        useSdk().plentysystems.getFacet as unknown as (
+          p: FacetSearchCriteria,
+          c: unknown,
+        ) => ReturnType<ReturnType<typeof useSdk>['plentysystems']['getFacet']>
+      )(criteria, arizonaNoCacheConfig());
+
+    // Arizona: "Beliebteste" / "Höchste Reduzierung" come from nightly list files (utils/arizonaSorting.ts);
+    // with active filters plentyONE's default order is used instead
+    const sortList = arizonaSortList(params.sort);
+    const filtered = Boolean(params.facets || params.priceMin || params.priceMax);
+    const loadFacet = async () => {
+      if (!sortList) return getFacet(params);
+      if (filtered) return getFacet({ ...params, sort: ARIZONA_LIST_SORT_FALLBACK });
+
+      const page = Number(params.page) || defaults.DEFAULT_PAGE;
+      const perPage = Number(params.itemsPerPage) || defaults.DEFAULT_ITEMS_PER_PAGE;
+      // facets, category and totals only – the products of the page come from the list
+      const facet = await getFacet({ ...params, sort: ARIZONA_LIST_SORT_FALLBACK, page: 1, itemsPerPage: 1 });
+      const categoryId = Number(facet?.data?.category?.id);
+      const ids = facet?.data ? await readArizonaSortList(categoryId, sortList) : [];
+      if (!facet?.data || ids.length === 0) return getFacet({ ...params, sort: ARIZONA_LIST_SORT_FALLBACK });
+
+      const products = await fetchArizonaProductsInOrder(ids.slice((page - 1) * perPage, page * perPage));
+      facet.data.products = products;
+      facet.data.pagination = { ...facet.data.pagination, totals: ids.length };
+      return facet;
+    };
+
+    const { data } = await useAsyncData(`useProducts-${identifier}-${JSON.stringify(params)}`, loadFacet, {
+      transform: trimListingProducts,
+    });
 
     state.value.productsPerPage = params.itemsPerPage || defaults.DEFAULT_ITEMS_PER_PAGE;
 

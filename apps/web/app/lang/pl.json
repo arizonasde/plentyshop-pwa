@@ -286,8 +286,8 @@
       },
       "sorting": {
         "price": {
-          "avg_asc": "Cena ⬆",
-          "avg_desc": "Cena ⬇"
+          "avg_asc": "Najniższa cena",
+          "avg_desc": "Najwyższa cena"
         }
       },
       "texts": {
@@ -300,13 +300,17 @@
           "averageDays_desc": "Dostępność ⬇"
         },
         "createdAt_asc": "Najstarsze produkty",
-        "createdAt_desc": "Najnowsze produkty",
+        "createdAt_desc": "Nowo dodane",
         "number_asc": "Numer wariantu ⬆",
         "number_desc": "Numer wariantu ⬇",
         "position_asc": "Najlepiej sprzedające się produkty ⬆",
         "position_desc": "Najlepiej sprzedające się produkty ⬇",
         "updatedAt_asc": "Ostatnia aktualizacja",
         "updatedAt_desc": "Pierwsza aktualizacja"
+      },
+      "arizona": {
+        "beliebt": "Najpopularniejsze",
+        "rabatt": "Największa obniżka"
       }
     }
   },
