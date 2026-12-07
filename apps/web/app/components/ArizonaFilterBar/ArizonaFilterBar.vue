@@ -66,7 +66,10 @@
             :key="filter.id"
             class="flex items-center gap-3 min-h-11 px-3 rounded-md cursor-pointer hover:bg-[#F3F3F3]"
           >
-            <SfCheckbox :model-value="isSelected(filter.id)" @update:model-value="toggleFilter(filter.id, Boolean($event))" />
+            <SfCheckbox
+              :model-value="isSelected(filter.id)"
+              @update:model-value="toggleFilter(filter.id, Boolean($event))"
+            />
             <span class="typography-text-sm flex-1">
               {{ facetGetters.getType(facet) === 'producer' ? formatBrandName(filter.name ?? '') : filter.name }}
             </span>
@@ -120,7 +123,6 @@ const panelClass =
 
 const route = useRoute();
 const { getFacetsFromURL, updateFilters, updatePrices, updateSorting } = useCategoryFilter();
-const { getJsonSetting: availableSortingOptions } = useSiteSettings('availableSortingOptions');
 
 const localePath = useLocalizedPath();
 const { data: productsCatalog } = useProducts();
@@ -143,8 +145,11 @@ const openKey = ref<string | null>(null);
 const minPrice = ref(getFacetsFromURL().priceMin ?? '');
 const maxPrice = ref(getFacetsFromURL().priceMax ?? '');
 
-const sortOptions = computed<string[]>(() => availableSortingOptions());
-const currentSort = computed(() => (typeof route.query.sort === 'string' ? route.query.sort : ''));
+// Arizona: fixed options and default (utils/arizonaSorting.ts) instead of the shop settings
+const sortOptions = computed<string[]>(() => arizonaSortOptions(isPageOfType('search')));
+const currentSort = computed(() =>
+  typeof route.query.sort === 'string' ? route.query.sort : arizonaDefaultSort(isPageOfType('search')),
+);
 const selectedIds = computed(() => new Set(getFacetsFromURL().facets?.split(',').filter(Boolean) ?? []));
 
 const visibleFacets = computed(() =>
@@ -160,7 +165,8 @@ const visibleFacets = computed(() =>
 
 const isSelected = (id: number | string) => selectedIds.value.has(String(id));
 const activeCount = (facet: FilterGroup) => {
-  if (facetGetters.getType(facet) === 'price') return getFacetsFromURL().priceMin || getFacetsFromURL().priceMax ? 1 : 0;
+  if (facetGetters.getType(facet) === 'price')
+    return getFacetsFromURL().priceMin || getFacetsFromURL().priceMax ? 1 : 0;
   return facetGetters.getFilters(facet).filter((filter) => isSelected(filter.id)).length;
 };
 const hasActiveFilters = computed(

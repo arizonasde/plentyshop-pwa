@@ -286,8 +286,8 @@
       },
       "sorting": {
         "price": {
-          "avg_asc": "Prijs ⬆",
-          "avg_desc": "Prijs ⬇"
+          "avg_asc": "Laagste prijs",
+          "avg_desc": "Hoogste prijs"
         }
       },
       "texts": {
@@ -300,13 +300,17 @@
           "averageDays_desc": "Beschikbaarheid ⬇"
         },
         "createdAt_asc": "Oudste artikelen",
-        "createdAt_desc": "Nieuwste artikelen",
+        "createdAt_desc": "Nieuw toegevoegd",
         "number_asc": "Variantnummer ⬆",
         "number_desc": "Variantnummer ⬇",
         "position_asc": "Meest verkochte artikelen ⬆",
         "position_desc": "Meest verkochte artikelen ⬇",
         "updatedAt_asc": "Laatste update",
         "updatedAt_desc": "Eerste update"
+      },
+      "arizona": {
+        "beliebt": "Populairste",
+        "rabatt": "Hoogste korting"
       }
     }
   },
