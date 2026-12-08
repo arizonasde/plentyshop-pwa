@@ -10,6 +10,9 @@ export type ProductRecommendedProductsProps = {
     uuid: string;
   };
   shouldLoad?: boolean;
+  // Arizona: keep the height of a product slider free until it has loaded (home page), so the content below does not
+  // jump when the lazily loaded slider appears (GSC mobile CLS 0.18 on the home page, 08.12.2026)
+  reserveSpace?: boolean;
 };
 
 export type ProductRecommendedProductsContent = {

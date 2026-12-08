@@ -9,6 +9,12 @@
       :message="getEditorTranslation('last-seen-tracking-disabled-hint')"
     />
     <ProductSlider v-if="shouldShowSlider" :items="sliderProducts" :grid="isVariations && !props.content.layout?.slider" />
+    <div
+      v-else-if="shouldReserveSpace"
+      class="min-h-[351px] @md:min-h-[436px]"
+      aria-hidden="true"
+      data-testid="recommended-placeholder"
+    />
   </div>
 </template>
 
@@ -61,6 +67,11 @@ const shouldShowSlider = computed(
 );
 
 const shouldRender = computed(() => props.shouldLoad === undefined || props.shouldLoad === true);
+// Arizona: placeholder with the measured slider height (mobile 351–369 px, from 240 px cards 436–454 px) until the
+// products are there; it goes away when the request brings no products
+const shouldReserveSpace = computed(
+  () => props.reserveSpace === true && shouldRender.value && !shouldRenderAfterUpdate.value && !isLastSeen.value,
+);
 const shouldFetch = computed(() => {
   return (
     isNearViewport.value &&

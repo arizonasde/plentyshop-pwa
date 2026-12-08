@@ -71,6 +71,27 @@ describe('<ProductCard />', () => {
     expect(wrapper.find('[data-testid="image-slot"]').exists()).toBe(false);
   });
 
+  it('should show priority images right away, before their load event', () => {
+    useLazyProductImageMock.mockReturnValue({
+      imageContainerRef: ref(null),
+      shouldLoadMainImage: ref(true),
+      shouldLoadHoverImage: ref(false),
+      mainImageLoaded: ref(false),
+      hoverImageLoaded: ref(false),
+      onMainImageLoad: vi.fn(),
+      onMainImageError: vi.fn(),
+      onHoverImageLoad: vi.fn(),
+      onHoverImageError: vi.fn(),
+    });
+
+    const wrapper = mount(UiProductCard, {
+      props: { product: ProductMock, index: 0 },
+      global: { stubs: { RouterLink: { template: '<a><slot /></a>' } } },
+    });
+
+    expect(wrapper.find('[data-testid="image-slot"]').classes()).toContain('opacity-100');
+  });
+
   it('should render the crossed price when it is higher than the price', () => {
     useProductPriceMock.mockReturnValue({
       price: ref(10),

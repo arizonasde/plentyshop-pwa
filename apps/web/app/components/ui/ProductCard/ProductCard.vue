@@ -16,7 +16,7 @@
           data-testid="product-card-link"
         >
           <div class="relative w-full aspect-[3/4] bg-[#F3F3F3] isolate">
-            <div v-if="!mainImageLoaded" class="absolute inset-0 bg-[#F3F3F3] animate-pulse" aria-hidden="true" />
+            <div v-if="!mainImageVisible" class="absolute inset-0 bg-[#F3F3F3] animate-pulse" aria-hidden="true" />
 
             <NuxtImg
               v-if="canLoadMainImage"
@@ -31,7 +31,7 @@
               :height="getHeight()"
               :class="[
                 'object-contain mix-blend-multiply w-full h-full transition-opacity duration-300',
-                mainImageLoaded ? 'opacity-100' : 'opacity-0',
+                mainImageVisible ? 'opacity-100' : 'opacity-0',
                 effectiveHoverImageUrl && hoverImageLoaded ? 'group-hover/image:opacity-0' : '',
               ]"
               data-testid="image-slot"
@@ -454,6 +454,10 @@ const {
   priority,
   hoverImageUrl: effectiveHoverImageUrl,
 });
+
+/* Arizona: the first cards (priority) are visible straight from the server HTML. Fading them in after the Vue load
+   handler made the Largest Contentful Paint wait for hydration (GSC mobile LCP 3.2 s on category pages, 08.12.2026). */
+const mainImageVisible = computed(() => priority.value || mainImageLoaded.value);
 
 const externalImagePermission = computed(() => {
   if (!props.isFromSlider) return true;
