@@ -169,4 +169,16 @@ describe('ProductRecommendedProducts', () => {
 
     expect(wrapper.find('[data-testid="product-slider"]').exists()).toBe(false);
   });
+
+  it('should keep the slider height free while loading when reserveSpace is set', () => {
+    const wrapper = mount(ProductRecommendedProducts, { props: { ...mockProps, reserveSpace: true } });
+
+    expect(wrapper.find('[data-testid="recommended-placeholder"]').exists()).toBe(true);
+  });
+
+  it('should not render a placeholder without reserveSpace', () => {
+    const wrapper = mount(ProductRecommendedProducts, { props: mockProps });
+
+    expect(wrapper.find('[data-testid="recommended-placeholder"]').exists()).toBe(false);
+  });
 });

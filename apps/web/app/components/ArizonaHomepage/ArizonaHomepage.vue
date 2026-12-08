@@ -134,6 +134,7 @@
           type="content"
           :meta="{ uuid: 'arizona-home-beliebt' }"
           :content="popularContent"
+          reserve-space
         />
       </section>
 
@@ -176,6 +177,7 @@
           type="content"
           :meta="{ uuid: `arizona-home-neu-${row.key}` }"
           :content="newInContent(row.categoryId)"
+          reserve-space
         />
       </section>
 
