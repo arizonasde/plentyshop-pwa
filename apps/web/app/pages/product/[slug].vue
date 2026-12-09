@@ -11,6 +11,7 @@ import type { Product, ApiError } from '@plentymarkets/shop-api';
 import type { WatchStopHandle } from 'vue';
 import { productGetters } from '@plentymarkets/shop-api';
 import type { Locale } from '#i18n';
+import { setResponseHeader } from 'h3';
 
 defineI18nRoute({
   locales: process.env.LANGUAGELIST?.split(',') as Locale[],
@@ -63,7 +64,15 @@ await fetchProduct(productParams).then(() => {
 const itemPath = route.path.replace(/_(\d+)_(\d+)(\/?)$/, '_$1$3');
 const redirectToItem = Object.keys(product.value).length === 0 && itemPath !== route.path;
 
+// Arizona: CloudFront leaves the query out of its cache key. A cached 301 would hand one visitor's
+// gclid/utm parameters to everybody else (seen 09.12.2026), so redirects that carry a query are not cached.
+const preventCachingRedirectWithQuery = () => {
+  const event = import.meta.server ? useRequestEvent() : undefined;
+  if (event && Object.keys(route.query).length > 0) setResponseHeader(event, 'Cache-Control', 'private, no-store');
+};
+
 if (redirectToItem) {
+  preventCachingRedirectWithQuery();
   await navigateTo({ path: itemPath, query: route.query }, { redirectCode: 301, replace: true });
 } else if (Object.keys(product.value).length === 0) {
   if (import.meta.client) showError({ statusCode: 404, statusMessage: 'Product not found' });
@@ -82,6 +91,7 @@ if (import.meta.server && !redirectToItem && !route.path.includes('/a-')) {
     ? getProductSlugRedirect(route.path, localePath(`/${urlPath}_${productGetters.getItemId(product.value)}`))
     : undefined;
   if (slugRedirect) {
+    preventCachingRedirectWithQuery();
     await navigateTo({ path: slugRedirect, query: route.query }, { redirectCode: 301, replace: true });
   }
 }

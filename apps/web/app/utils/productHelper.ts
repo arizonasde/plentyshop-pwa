@@ -9,8 +9,21 @@ import { productGetters, breadcrumbGetters } from '@plentymarkets/shop-api';
 export const getDisplayName = (product: Product): string =>
   productGetters.getName2(product) || productGetters.getName(product);
 
+/**
+ * Arizona: the route `/:slug*:sep(/a-|_):itemId` reads the short address `/_8454_209556`
+ * (no product name) as slug `_8454` + item id `209556`. That item does not exist, so the page sent
+ * visitors through two 301s to the item without its variation. Joins the ids back together.
+ */
+export const getProductIdParam = (params: RouteParams): string => {
+  const itemId = String(params.itemId ?? '');
+  const slug = params.slug;
+  const lastSlug = Array.isArray(slug) ? slug[slug.length - 1] : slug;
+  const itemFromSlug = typeof lastSlug === 'string' ? lastSlug.match(/^_(\d+)$/)?.[1] : undefined;
+  return itemFromSlug && params.sep === '_' && /^\d+$/.test(itemId) ? `${itemFromSlug}_${itemId}` : itemId;
+};
+
 export const validateProductParams = (params: RouteParams): boolean => {
-  const itemId = params.itemId as string;
+  const itemId = getProductIdParam(params);
   if (!itemId) return false;
 
   const pieces = itemId.split('_');
@@ -22,7 +35,7 @@ export const validateProductParams = (params: RouteParams): boolean => {
 };
 
 export const createProductParams = (params: RouteParams) => {
-  const productPieces = (params.itemId as string).split('_');
+  const productPieces = getProductIdParam(params).split('_');
 
   const productParams: ProductParams = {
     id: productPieces[0] ?? '',
