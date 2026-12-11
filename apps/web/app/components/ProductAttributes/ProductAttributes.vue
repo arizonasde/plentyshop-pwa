@@ -25,7 +25,7 @@ const componentsMapper: ComponentsMapper = {
   image: AttributeImage,
 };
 
-const { attributes, setAttribute } = useProductAttributes();
+const { attributes, setAttribute, updateValue } = useProductAttributes();
 const props = defineProps<ProductAttributesProps>();
 const product = computed(() => props.product);
 const route = useRoute();
@@ -34,6 +34,18 @@ const normalizedPath = route.path.endsWith('/') ? route.path.slice(0, -1) : rout
 const lastSegment = normalizedPath.split('/').pop() ?? '';
 const selectAttributes = ref(lastSegment.split('_').length > 2 || useCallisto().isEnabled);
 setAttribute(product.value, selectAttributes.value);
+
+// Arizona: Produktadressen enden meist nur auf _<Artikel-ID>, dann wählt der Shop nichts vor. Die Seite zeigt aber
+// Bilder und Namen der geladenen Farbe, und „In den Warenkorb“ meldete trotz gewählter Größe „Bitte wählen Sie eine
+// gültige Variante“. Darum die Farbe (Bild-Attribute) der geladenen Variante immer vorwählen; die Größe bleibt offen.
+if (!selectAttributes.value) {
+  attributes.value
+    .filter((attribute) => productAttributeGetters.getAttributeType(attribute) === 'image')
+    .forEach((attribute) => {
+      const current = product.value.attributes?.find((entry) => entry.attributeId === attribute.attributeId);
+      if (current?.value?.id) updateValue(attribute.attributeId, current.value.id);
+    });
+}
 
 watch(product, (newProduct) => {
   setAttribute(newProduct, true);
