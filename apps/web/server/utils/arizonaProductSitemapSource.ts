@@ -8,7 +8,12 @@ import { loadArizonaProductSitemaps } from './arizonaProductSitemap';
 export const ARIZONA_SHOP_ORIGIN = 'https://www.arizona-shopping.de';
 const WEBSPACE_URL = 'https://cdn02.plentyone.com/f05ilw2rfpls/frontend/arizona-seo';
 
+// The CDN keeps webspace files for up to 7 days (max-age 604800); a new query value per hour fetches the
+// nightly upload instead of the previous one.
+const fetchFresh = (url: string) =>
+  $fetch<string>(url, { responseType: 'text', query: { t: new Date().toISOString().slice(0, 13) } });
+
 export const getArizonaProductSitemaps = defineCachedFunction(
-  () => loadArizonaProductSitemaps((url) => $fetch<string>(url, { responseType: 'text' }), WEBSPACE_URL),
+  () => loadArizonaProductSitemaps(fetchFresh, WEBSPACE_URL),
   { name: 'arizona-product-sitemaps-webspace', maxAge: 60 * 60, swr: true, getKey: () => 'all' },
 );
