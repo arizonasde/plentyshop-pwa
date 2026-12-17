@@ -2,10 +2,10 @@
   <div v-if="visible" class="rounded-lg bg-neutral-100 px-4 py-3 text-sm" data-testid="arizona-free-shipping-progress">
     <p v-if="progress.reached" class="flex items-center gap-2 font-medium text-positive-700">
       <SfIconCheck size="sm" aria-hidden="true" />
-      Super, dein Versand ist kostenlos!
+      Super, dein Versand innerhalb Deutschlands ist kostenlos!
     </p>
     <p v-else>
-      Noch <b>{{ format(progress.remaining) }}</b> bis zum <b>kostenlosen Versand</b>
+      Noch <b>{{ format(progress.remaining) }}</b> bis zum <b>kostenlosen Versand</b> innerhalb Deutschlands
     </p>
     <div
       class="mt-2 h-2 overflow-hidden rounded-full bg-neutral-300"
@@ -13,7 +13,7 @@
       :aria-valuenow="progress.percent"
       aria-valuemin="0"
       aria-valuemax="100"
-      :aria-label="`Kostenloser Versand ab ${format(ARIZONA_FREE_SHIPPING_FROM)}`"
+      :aria-label="`Kostenloser Versand innerhalb Deutschlands ab ${format(ARIZONA_FREE_SHIPPING_FROM)}`"
     >
       <div
         class="h-full rounded-full transition-[width] duration-500"
