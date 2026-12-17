@@ -106,10 +106,11 @@ const { setPageMeta } = usePageMeta();
 definePageMeta({ pageType: 'static' });
 
 const localePath = useLocalizedPath();
-const { isAuthorized } = useCustomer();
 const { data: cart, cartIsEmpty, loading } = useCart();
 const { format } = usePriceFormatter();
-const goToCheckout = () => (isAuthorized.value ? localePath(paths.checkout) : localePath(paths.guestLogin));
+// Arizona: guests go straight to the checkout like in the mini cart, the e-mail field there starts the guest order
+// (decided 25.11.2026, commit 63727fc9; PR #8 had brought back the extra /guest/login page)
+const goToCheckout = () => localePath(paths.checkout);
 
 // Arizona: cart in the style of the Zalando cart (heading with item count, delivery window, grey summary box)
 const itemCount = computed(() => cart.value?.items?.reduce((sum, { quantity }) => sum + quantity, 0) ?? 0);
